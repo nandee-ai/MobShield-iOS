@@ -51,12 +51,23 @@ public struct JailbreakDetectionModule: DetectionModule {
         }
     }
 
+    /// The file-system and process probes describe an iOS device, so they are skipped when the app runs on a Mac.
+    private static let runsOnMac: Bool = {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return ProcessInfo.processInfo.isiOSAppOnMac
+        #endif
+    }()
+
     public func scan() async -> [Signal] {
         configurePaths()
         return await withTaskGroup(of: [Signal].self) { group in
             group.addTask { await self.runCheck(JailbreakSignalDefaults.dyldImage) { self.nativeChecker.dyldImageScan() } }
-            group.addTask { await self.runCheck(JailbreakSignalDefaults.filesystemPaths) { self.nativeChecker.filesystemPaths() } }
-            group.addTask { await self.runCheck(JailbreakSignalDefaults.sandboxEscape) { self.nativeChecker.sandboxEscape() } }
+            if !Self.runsOnMac {
+                group.addTask { await self.runCheck(JailbreakSignalDefaults.filesystemPaths) { self.nativeChecker.filesystemPaths() } }
+                group.addTask { await self.runCheck(JailbreakSignalDefaults.sandboxEscape) { self.nativeChecker.sandboxEscape() } }
+            }
             group.addTask { await self.runCheck(JailbreakSignalDefaults.urlScheme) { self.nativeChecker.urlSchemeProbe() } }
             // `ios.jb.sysctl_traced` is not emitted: P_TRACED means a debugger is attached, which the
             // debugger module already reports as `ios.debug.sysctl_traced`. Emitting it here too made an

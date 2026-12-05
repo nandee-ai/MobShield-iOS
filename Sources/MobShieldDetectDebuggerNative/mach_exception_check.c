@@ -40,21 +40,27 @@ int mobshield_debug_mach_exception_check(char* evidence, int evidence_len) {
         return MOBSHIELD_DEBUG_UNAVAILABLE;
     }
 
+    int detected = 0;
     for (mach_msg_type_number_t i = 0; i < count; ++i) {
-        if (ports[i] == MACH_PORT_NULL || ports[i] == mach_task_self()) {
+        const mach_port_t port = ports[i];
+        if (!MACH_PORT_VALID(port)) {
             continue;
         }
-        if (evidence != NULL && evidence_len > 0) {
-            snprintf(
-                evidence,
-                (size_t)evidence_len,
-                "mask=0x%x port=0x%x",
-                masks[i],
-                ports[i]);
+        if (port != mach_task_self() && !detected) {
+            // A port whose receive right is held by this task belongs to an in-process handler.
+            mach_port_type_t type = 0;
+            const int in_process = mach_port_type(mach_task_self(), port, &type) == KERN_SUCCESS &&
+                                   (type & MACH_PORT_TYPE_RECEIVE) != 0;
+            if (!in_process) {
+                detected = 1;
+                if (evidence != NULL && evidence_len > 0) {
+                    snprintf(evidence, (size_t)evidence_len, "mask=0x%x port=0x%x", masks[i], port);
+                }
+            }
         }
-        return MOBSHIELD_DEBUG_DETECTED;
+        (void)mach_port_deallocate(mach_task_self(), port);
     }
-    return MOBSHIELD_DEBUG_OK;
+    return detected ? MOBSHIELD_DEBUG_DETECTED : MOBSHIELD_DEBUG_OK;
 #else
     (void)evidence;
     (void)evidence_len;

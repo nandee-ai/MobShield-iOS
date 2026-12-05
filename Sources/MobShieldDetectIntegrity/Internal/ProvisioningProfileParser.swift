@@ -19,7 +19,7 @@ import Foundation
 enum ProvisioningProfileParser {
     static func parsePlist(from data: Data) -> [String: Any]? {
         guard let start = data.range(of: Data("<?xml".utf8)),
-              let end = data.range(of: Data("</plist>".utf8)) else {
+              let end = data.range(of: Data("</plist>".utf8), in: start.upperBound..<data.endIndex) else {
             return nil
         }
         let plistData = data.subdata(in: start.lowerBound..<end.upperBound)

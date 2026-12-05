@@ -357,3 +357,17 @@ final class IntegrityVerificationTests: XCTestCase {
         XCTAssertEqual([.appStore], built.allowedDistributions)
     }
 }
+
+final class ProvisioningProfileParserTests: XCTestCase {
+    func testProfileParserReadsThePlistBetweenTheMarkers() {
+        let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>"
+            + "<key>Name</key><string>Example</string></dict></plist>"
+        let data = Data("prefix".utf8) + Data(plist.utf8) + Data("suffix".utf8)
+        XCTAssertEqual("Example", ProvisioningProfileParser.parsePlist(from: data)?["Name"] as? String)
+    }
+
+    func testProfileParserReturnsNilWhenTheEndMarkerComesFirst() {
+        let data = Data("</plist> padding <?xml version=\"1.0\"?><plist>".utf8)
+        XCTAssertNil(ProvisioningProfileParser.parsePlist(from: data))
+    }
+}

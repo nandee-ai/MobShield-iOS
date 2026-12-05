@@ -30,8 +30,8 @@ int mobshield_hook_mach_region_inspect(char* evidence, int evidence_len) {
     (void)evidence_len;
     return MOBSHIELD_HOOK_UNAVAILABLE;
 #elif TARGET_OS_IOS || TARGET_OS_OSX
-    mach_vm_address_t address = 0;
-    mach_vm_size_t size = 0;
+    vm_address_t address = 0;
+    vm_size_t size = 0;
     natural_t depth = 0;
     struct vm_region_submap_info_64 info;
     mach_msg_type_number_t info_count = VM_REGION_SUBMAP_INFO_COUNT_64;
@@ -71,7 +71,6 @@ int mobshield_hook_mach_region_inspect(char* evidence, int evidence_len) {
                 return MOBSHIELD_HOOK_DETECTED;
             }
             address += size;
-            // depth = 0;
         }
     }
     return MOBSHIELD_HOOK_OK;

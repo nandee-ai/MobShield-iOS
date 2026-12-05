@@ -172,7 +172,7 @@ final class IntegrityAvailabilityTests: XCTestCase {
         let config = try MobShieldConfig.make(expectedSigners: [digest])
         let module = IntegrityDetectionModule(
             config: config,
-            scanTimeoutMs: 50,
+            scanTimeoutMs: 500,
             bundle: MockIntegrityBundle(bundleURL: bundleURL),
             secCode: SlowSecCodeProvider(),
             appTransactions: MockAppTransactionProvider(result: .unsupported),

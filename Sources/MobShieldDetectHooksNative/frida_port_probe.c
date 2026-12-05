@@ -20,10 +20,13 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+static const int k_connect_timeout_ms = 100;
 
 static int probe_port(uint16_t port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -54,11 +57,12 @@ static int probe_port(uint16_t port) {
         return 1;
     }
     if (errno == EINPROGRESS) {
-        fd_set write_fds;
-        FD_ZERO(&write_fds);
-        FD_SET(fd, &write_fds);
-        const int select_result = select(fd + 1, NULL, &write_fds, NULL, &timeout);
-        if (select_result > 0) {
+        struct pollfd pfd;
+        pfd.fd = fd;
+        pfd.events = POLLOUT;
+        pfd.revents = 0;
+        const int poll_result = poll(&pfd, 1, k_connect_timeout_ms);
+        if (poll_result > 0) {
             int so_error = 0;
             socklen_t len = (socklen_t)sizeof(so_error);
             if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &so_error, &len) == 0 && so_error == 0) {

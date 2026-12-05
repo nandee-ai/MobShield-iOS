@@ -33,6 +33,15 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' \
             -skipPackagePluginValidation
 
+      - name: Build (iOS device)
+        run: |
+          xcodebuild build \
+            -scheme MobShield-Package \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            GCC_TREAT_WARNINGS_AS_ERRORS=YES
+
       - name: Test (iOS Simulator)
         run: |
           xcodebuild test \

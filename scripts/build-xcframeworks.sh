@@ -50,7 +50,7 @@ build_scheme() {
     SKIP_INSTALL=NO \
     BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
     OTHER_CFLAGS="-DSOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}" \
-    | xcpretty || true
+    -quiet
 
   echo "Archiving ${scheme} (iOS simulator)..."
   xcodebuild archive \
@@ -60,15 +60,15 @@ build_scheme() {
     SKIP_INSTALL=NO \
     BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
     OTHER_CFLAGS="-DSOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}" \
-    | xcpretty || true
+    -quiet
 
   local ios_lib sim_lib
   ios_lib="$(find "${ios_archive}.xcarchive/Products" -name "*.framework" -maxdepth 3 | head -1)"
   sim_lib="$(find "${sim_archive}.xcarchive/Products" -name "*.framework" -maxdepth 3 | head -1)"
 
   if [[ -z "${ios_lib}" || -z "${sim_lib}" ]]; then
-    echo "warning: framework not found for ${scheme}; skipping xcframework (SPM-only target?)" >&2
-    return 0
+    echo "error: no framework in the archives for ${scheme}" >&2
+    return 1
   fi
 
   xcodebuild -create-xcframework \
@@ -79,8 +79,16 @@ build_scheme() {
   echo "Created ${OUT_DIR}/${scheme}.xcframework"
 }
 
+FAILED=()
 for scheme in "${SCHEMES[@]}"; do
-  build_scheme "${scheme}" || echo "warn: ${scheme} failed" >&2
+  if ! build_scheme "${scheme}"; then
+    FAILED+=("${scheme}")
+  fi
 done
+
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  echo "error: no XCFramework was produced for: ${FAILED[*]}" >&2
+  exit 1
+fi
 
 echo "XCFramework output: ${OUT_DIR}"

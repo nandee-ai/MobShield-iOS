@@ -13,8 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Builds XCFrameworks twice and compares binary hashes.
-# Allowed differences: codesign blobs, Info.plist timestamps, _CodeSignature.
+# Builds XCFrameworks twice and compares the hash of every file in them.
+# Allowed differences: Info.plist. _CodeSignature and .DS_Store are not hashed.
 
 set -euo pipefail
 
@@ -29,9 +29,13 @@ mkdir -p "${WORKDIR}"
 hash_tree() {
   local dir="$1"
   local out="$2"
-  find "${dir}" -type f \( -name '*.a' -o -name '*.o' -o -path '*/Headers/*' \) | sort | while read -r f; do
+  (cd "${dir}" && find . -type f ! -path '*/_CodeSignature/*' ! -name '.DS_Store' | LC_ALL=C sort | while read -r f; do
     shasum -a 256 "${f}"
-  done > "${out}"
+  done) > "${out}"
+  if [[ ! -s "${out}" ]]; then
+    echo "FAIL: nothing to compare in ${dir}" >&2
+    exit 1
+  fi
 }
 
 run_build() {
@@ -45,7 +49,6 @@ run_build() {
   hash_tree "${dest}/xcframeworks" "${dest}/hashes.txt"
 }
 
-# build-xcframeworks writes to build/xcframeworks; symlink for second pass
 run_build "pass1"
 run_build "pass2"
 
@@ -54,12 +57,12 @@ if diff -u "${WORKDIR}/pass1/hashes.txt" "${WORKDIR}/pass2/hashes.txt" > "${WORK
   exit 0
 fi
 
-ALLOWED='CodeSignature|\.DS_Store|Info\.plist'
-if ! grep -E '^[+-]' "${WORKDIR}/diff.txt" | grep -Ev "${ALLOWED}"; then
-  echo "PASS: only codesign/metadata differences"
+ALLOWED='Info\.plist$'
+if ! grep -E '^[+-][0-9a-f]' "${WORKDIR}/diff.txt" | grep -Ev "${ALLOWED}"; then
+  echo "PASS: only Info.plist differences"
   exit 0
 fi
 
-echo "FAIL: reproducibility differences beyond allowed codesign blobs"
+echo "FAIL: the two builds differ"
 cat "${WORKDIR}/diff.txt"
 exit 1

@@ -21,9 +21,9 @@
 #include <cstring>
 #include <dlfcn.h>
 
-extern "C" {
-const mobshield_hook_prologue_baseline* mobshield_hook_get_prologue_baselines(int* count);
-}
+#if __has_include(<ptrauth.h>)
+#include <ptrauth.h>
+#endif
 
 namespace {
 bool read_prologue(void* address, unsigned char* out, int out_len) {
@@ -66,10 +66,15 @@ void* resolve_symbol(const char* symbol) {
         return nullptr;
     }
     void* address = dlsym(RTLD_DEFAULT, symbol);
-    if (address != nullptr) {
-        return address;
+    if (address == nullptr) {
+        address = dlsym(RTLD_NEXT, symbol);
     }
-    return dlsym(RTLD_NEXT, symbol);
+#if __has_feature(ptrauth_calls)
+    if (address != nullptr) {
+        address = ptrauth_strip(address, ptrauth_key_function_pointer);
+    }
+#endif
+    return address;
 }
 
 int inspect_symbol(const char* symbol, const unsigned char* expected, int expected_len, char* evidence, int evidence_len) {
@@ -101,9 +106,9 @@ int inspect_symbol(const char* symbol, const unsigned char* expected, int expect
 }  // namespace
 
 int mobshield_hook_function_prologue_inspect(char* evidence, int evidence_len) {
-    int count = 0;
-    const mobshield_hook_prologue_baseline* baselines = mobshield_hook_get_prologue_baselines(&count);
-    if (baselines != nullptr && count > 0) {
+    mobshield_hook_prologue_baseline baselines[MOBSHIELD_HOOK_MAX_SYMBOLS];
+    const int count = mobshield_hook_copy_prologue_baselines(baselines, MOBSHIELD_HOOK_MAX_SYMBOLS);
+    if (count > 0) {
         for (int i = 0; i < count; ++i) {
             const int code = inspect_symbol(
                 baselines[i].symbol,

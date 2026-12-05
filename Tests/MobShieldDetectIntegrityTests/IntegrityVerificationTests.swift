@@ -168,6 +168,26 @@ final class IntegrityVerificationTests: XCTestCase {
         XCTAssertEqual("app_id_mismatch", teamCheck(info(appId: "\(team).com.other.app")).scan()?.reason)
     }
 
+    func testTeamId_appIdWithExtraLeadingComponents_isMismatch() {
+        XCTAssertEqual("app_id_mismatch", teamCheck(info(appId: "\(team).evil.com.example.app")).scan()?.reason)
+    }
+
+    func testTeamId_missingAppId_isUnavailable() {
+        let hit = teamCheck(info(appId: nil)).scan()
+        XCTAssertEqual("app_id_unreadable", hit?.reason)
+        XCTAssertEqual(true, hit?.isUnavailable)
+    }
+
+    func testApplicationIdentifierMatching() {
+        let matches = ProvisioningProfileParser.applicationIdentifier(_:matches:)
+        XCTAssertTrue(matches("ABCDE12345.com.example.app", "com.example.app"))
+        XCTAssertTrue(matches("ABCDE12345.*", "com.example.app"))
+        XCTAssertTrue(matches("ABCDE12345.com.example.*", "com.example.app"))
+        XCTAssertFalse(matches("ABCDE12345.com.other.*", "com.example.app"))
+        XCTAssertFalse(matches("ABCDE12345.evil.com.example.app", "com.example.app"))
+        XCTAssertFalse(matches("Example App", "com.example.app"))
+    }
+
     func testTeamId_unreadableExecutable_isUnavailable() {
         XCTAssertEqual(true, teamCheck(MockExecutableProvider(info: nil)).scan()?.isUnavailable)
     }

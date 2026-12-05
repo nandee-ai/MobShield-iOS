@@ -67,8 +67,13 @@ public struct TeamIdentifierCheck: Sendable {
                 evidence: ["expected": expectedTeamId, "actual": teamIdentifier]
             )
         }
-        if let expectedPackageId, let appId = info.applicationIdentifier,
-           appId != expectedPackageId, !appId.hasSuffix("." + expectedPackageId) {
+        guard let expectedPackageId else {
+            return nil
+        }
+        guard let appId = info.applicationIdentifier else {
+            return IntegrityScanHit(reason: "app_id_unreadable", isUnavailable: true)
+        }
+        if !ProvisioningProfileParser.applicationIdentifier(appId, matches: expectedPackageId) {
             return IntegrityScanHit(
                 reason: "app_id_mismatch",
                 evidence: ["expected": expectedPackageId, "applicationIdentifier": appId]

@@ -49,11 +49,14 @@ bool is_suspicious_image_name(const char* name) {
         "frida",
         "roothide",
         "/var/jb/",
-        "jailbreak",
         nullptr,
     };
+    // For an image inside an app bundle, match the part after the bundle directory, so the app's own
+    // name is not compared against the markers.
+    const char* bundle_end = std::strstr(name, ".app/");
+    const char* subject = bundle_end != nullptr ? bundle_end + 5 : name;
     for (int i = 0; kMarkers[i] != nullptr; ++i) {
-        if (contains_marker(name, kMarkers[i])) {
+        if (contains_marker(subject, kMarkers[i])) {
             return true;
         }
     }

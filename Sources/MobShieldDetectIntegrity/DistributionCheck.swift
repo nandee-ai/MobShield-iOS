@@ -67,11 +67,16 @@ public struct DistributionCheck: Sendable {
                 evidence: ["actual": actual.rawValue, "allowed": allowedList]
             )
         }
-        if !allowed.contains(.development), executable.executableInfo()?.getTaskAllow == true {
-            return IntegrityScanHit(
-                reason: "get_task_allow",
-                evidence: ["actual": actual.rawValue, "allowed": allowedList]
-            )
+        if !allowed.contains(.development) {
+            guard let info = executable.executableInfo() else {
+                return IntegrityScanHit(reason: "executable_unreadable", isUnavailable: true)
+            }
+            if info.getTaskAllow {
+                return IntegrityScanHit(
+                    reason: "get_task_allow",
+                    evidence: ["actual": actual.rawValue, "allowed": allowedList]
+                )
+            }
         }
         return nil
     }

@@ -8,7 +8,7 @@ MobShield hook detection (`MobShieldDetectHooks`) implements six native checks a
 |--------|-----------|----------------|--------------------|
 | `ios.hook.mach_region` | `vm_region_recurse_64` RWX anonymous regions | 70 | 75 |
 | `common.hook.prologue` | First 16 bytes of native symbols | 80 | 90 |
-| `common.hook.frida_maps` | Dyld image names (`FridaGadget`, `gum-js-loop`, etc.) | 75 | 85 |
+| `common.hook.frida_maps` | Dyld image names (`FridaGadget`, `frida-agent`, etc.) | 75 | 85 |
 | `ios.hook.frida_port` | TCP connect to `127.0.0.1:27042` and `:27043` (100ms timeout) | 30 | 50 |
 | `ios.hook.dyld_insert` | `DYLD_INSERT_LIBRARIES`, `DYLD_FORCE_FLAT_NAMESPACE` | 65 | 70 |
 | `ios.hook.method_swizzle` | `class_getInstanceMethod` IMP comparison | 75 | 85 |

@@ -55,7 +55,7 @@ when…" describes the runtime condition that produces the signal.
 | Signal | weight | conf | Signal fires when… |
 |---|---|---|---|
 | `common.hook.prologue` | 80 | 90 | a monitored function prologue is patched / trampolined |
-| `ios.hook.frida_thread` | 80 | 90 | a running thread is named like a Frida worker (`gum-js-loop`, `gmain`, `gdbus`, `pool-frida`) |
+| `ios.hook.frida_thread` | 80 | 90 | a running thread is named like a Frida worker (`gum-js-loop`, `pool-frida`) |
 | `ios.hook.frida_symbols` | 80 | 90 | an exported Gum/Frida symbol resolves (`gum_init_embedded`, `frida_agent_main`, …) |
 | `common.hook.frida_maps` | 75 | 85 | a loaded image matches a Frida artifact (`FridaGadget`, `frida-agent`, …) |
 | `ios.hook.method_swizzle` | 75 | 85 | an Objective-C method IMP differs from its baseline/superclass |

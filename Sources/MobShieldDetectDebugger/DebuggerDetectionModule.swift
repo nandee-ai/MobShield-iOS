@@ -24,13 +24,13 @@ public struct DebuggerDetectionModule: DetectionModule {
     public typealias NativeChecker = DebugNativeChecking.Type
 
     private let detectionTuning: [String: SignalTuning]
-    private let nativeTimeoutNs: UInt64
     private let enablePtraceDenyAttach: Bool
     private let nativeChecker: NativeChecker
 
     public let name = "debugger"
     public let criticality = 80
 
+    /// - Parameter nativeTimeoutMs: Unused; kept for source compatibility. Native checks run to completion.
     public init(
         config: MobShieldConfig = MobShieldConfig(),
         detectionTuning: [String: SignalTuning]? = nil,
@@ -39,7 +39,6 @@ public struct DebuggerDetectionModule: DetectionModule {
         nativeChecker: NativeChecker = DebugNativeBridge.self
     ) {
         self.detectionTuning = detectionTuning ?? config.detectionTuning
-        nativeTimeoutNs = UInt64(nativeTimeoutMs) * 1_000_000
         self.enablePtraceDenyAttach = enablePtraceDenyAttach ?? config.enablePtraceDenyAttach
         self.nativeChecker = nativeChecker
     }
@@ -65,23 +64,9 @@ public struct DebuggerDetectionModule: DetectionModule {
         _ signalName: String,
         block: @escaping @Sendable () -> DebugNativeCheckResult
     ) async -> [Signal] {
-        await withTimeout {
-            let result = block()
-            return Self.toSignals(signalName: signalName, result: result, tuning: detectionTuning)
-        }
-    }
-
-    private func withTimeout(_ block: @escaping @Sendable () -> [Signal]) async -> [Signal] {
-        await withTaskGroup(of: [Signal].self) { group in
-            group.addTask { block() }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: nativeTimeoutNs)
-                return []
-            }
-            let first = await group.next() ?? []
-            group.cancelAll()
-            return first
-        }
+        // Each check runs to completion, so a result is never discarded.
+        let result = block()
+        return Self.toSignals(signalName: signalName, result: result, tuning: detectionTuning)
     }
 
     private static func toSignals(

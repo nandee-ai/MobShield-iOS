@@ -222,6 +222,13 @@ final class MobShieldEngine: @unchecked Sendable {
         return lastEvents
     }
 
+    /// The state and events of the latest completed scan wave, read together. Nil until a wave completes.
+    func completedPosture() -> (state: MobShieldState, events: [ThreatEvent])? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return state.running ? (state, lastEvents) : nil
+    }
+
     @discardableResult
     private func runScanWave() async -> ScanWave {
         let modules = await resolveModules()

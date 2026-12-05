@@ -24,13 +24,13 @@ public struct JailbreakDetectionModule: DetectionModule {
     public typealias NativeChecker = JailbreakNativeChecking.Type
 
     private let detectionTuning: [String: SignalTuning]
-    private let nativeTimeoutNs: UInt64
     private let nativeChecker: NativeChecker
     private let configurePaths: @Sendable () -> Void
 
     public let name = "jailbreak"
     public let criticality = 90
 
+    /// - Parameter nativeTimeoutMs: Unused; kept for source compatibility. Native checks run to completion.
     public init(
         config: MobShieldConfig = MobShieldConfig(),
         detectionTuning: [String: SignalTuning]? = nil,
@@ -39,7 +39,6 @@ public struct JailbreakDetectionModule: DetectionModule {
         configurePaths: (@Sendable () -> Void)? = nil
     ) {
         self.detectionTuning = detectionTuning ?? config.detectionTuning
-        nativeTimeoutNs = UInt64(nativeTimeoutMs) * 1_000_000
         self.nativeChecker = nativeChecker
         if let configurePaths {
             self.configurePaths = configurePaths
@@ -88,23 +87,9 @@ public struct JailbreakDetectionModule: DetectionModule {
         _ signalName: String,
         block: @escaping @Sendable () -> NativeCheckResult
     ) async -> [Signal] {
-        await withTimeout {
-            let result = block()
-            return Self.toSignals(signalName: signalName, result: result, tuning: detectionTuning)
-        }
-    }
-
-    private func withTimeout(_ block: @escaping @Sendable () -> [Signal]) async -> [Signal] {
-        await withTaskGroup(of: [Signal].self) { group in
-            group.addTask { block() }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: nativeTimeoutNs)
-                return []
-            }
-            let first = await group.next() ?? []
-            group.cancelAll()
-            return first
-        }
+        // Each check runs to completion, so a result is never discarded.
+        let result = block()
+        return Self.toSignals(signalName: signalName, result: result, tuning: detectionTuning)
     }
 
     private static func toSignals(

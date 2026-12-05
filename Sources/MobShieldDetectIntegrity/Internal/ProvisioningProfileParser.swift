@@ -36,7 +36,23 @@ enum ProvisioningProfileParser {
            let appId = entitlements["application-identifier"] as? String {
             return appId
         }
-        return plist["AppIDName"] as? String
+        return nil
+    }
+
+    /// Whether `applicationIdentifier` (`PREFIX.bundle.id`, or a profile pattern ending in `*`) is
+    /// the application identifier of `bundleId`.
+    static func applicationIdentifier(_ applicationIdentifier: String, matches bundleId: String) -> Bool {
+        if applicationIdentifier == bundleId {
+            return true
+        }
+        guard let dot = applicationIdentifier.firstIndex(of: ".") else {
+            return false
+        }
+        let pattern = applicationIdentifier[applicationIdentifier.index(after: dot)...]
+        if pattern.hasSuffix("*") {
+            return bundleId.hasPrefix(pattern.dropLast())
+        }
+        return pattern == bundleId
     }
 
     static func teamIdentifiers(from plist: [String: Any]) -> [String] {

@@ -52,8 +52,7 @@ public struct EmbeddedProvisioningProfileCheck: Sendable {
         }
 
         if let appIdentifier {
-            let suffix = "." + expectedPackageId
-            if appIdentifier != expectedPackageId, !appIdentifier.hasSuffix(suffix) {
+            if !ProvisioningProfileParser.applicationIdentifier(appIdentifier, matches: expectedPackageId) {
                 return IntegrityScanHit(
                     reason: "provisioning_app_id_mismatch",
                     evidence: [

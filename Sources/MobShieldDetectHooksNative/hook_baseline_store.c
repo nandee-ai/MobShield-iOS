@@ -33,6 +33,11 @@ int mobshield_hook_set_prologue_baselines(const mobshield_hook_prologue_baseline
     for (int i = 0; i < limit; ++i) {
         g_prologue[g_prologue_count] = baselines[i];
         g_prologue[g_prologue_count].symbol[MOBSHIELD_HOOK_MAX_SYMBOL_LEN - 1] = '\0';
+        if (g_prologue[g_prologue_count].byte_count < 0) {
+            g_prologue[g_prologue_count].byte_count = 0;
+        } else if (g_prologue[g_prologue_count].byte_count > MOBSHIELD_HOOK_MAX_PROLOGUE_BYTES) {
+            g_prologue[g_prologue_count].byte_count = MOBSHIELD_HOOK_MAX_PROLOGUE_BYTES;
+        }
         g_prologue_count++;
     }
     return MOBSHIELD_HOOK_OK;

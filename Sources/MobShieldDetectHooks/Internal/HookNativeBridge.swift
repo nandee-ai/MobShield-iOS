@@ -169,6 +169,7 @@ private struct CStringBuffer {
     init(strings: [String]) {
         for string in strings {
             guard let pointer = strdup(string) else {
+                pointers.append(nil)
                 continue
             }
             owned.append(pointer)

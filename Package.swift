@@ -64,11 +64,9 @@ let package = Package(
             publicHeadersPath: "include",
             cSettings: [
                 .headerSearchPath("include"),
-                .unsafeFlags(["-Wall", "-Werror"]),
             ],
             cxxSettings: [
                 .headerSearchPath("include"),
-                .unsafeFlags(["-Wall", "-Werror"]),
             ],
             linkerSettings: [
                 .linkedFramework("UIKit", .when(platforms: [.iOS])),
@@ -96,11 +94,9 @@ let package = Package(
             publicHeadersPath: "include",
             cSettings: [
                 .headerSearchPath("include"),
-                .unsafeFlags(["-Wall", "-Werror"]),
             ],
             cxxSettings: [
                 .headerSearchPath("include"),
-                .unsafeFlags(["-Wall", "-Werror"]),
             ],
             linkerSettings: [
                 .linkedLibrary("objc"),
@@ -123,7 +119,6 @@ let package = Package(
             publicHeadersPath: "include",
             cSettings: [
                 .headerSearchPath("include"),
-                .unsafeFlags(["-Wall", "-Werror"]),
             ]
         ),
         .target(

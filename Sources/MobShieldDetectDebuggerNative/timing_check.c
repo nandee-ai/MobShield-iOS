@@ -17,7 +17,19 @@
 #include "mobshield_debug_checks.h"
 
 #include <mach/mach_time.h>
+#include <stdint.h>
 #include <stdio.h>
+
+#if defined(__APPLE__)
+static uint64_t timed_loop_ticks(void) {
+    volatile uint64_t accumulator = 0;
+    const uint64_t start = mach_absolute_time();
+    for (uint64_t i = 0; i < 50000; ++i) {
+        accumulator = accumulator + i * i;
+    }
+    return mach_absolute_time() - start;
+}
+#endif
 
 int mobshield_debug_timing_check(char* evidence, int evidence_len) {
 #if defined(__APPLE__)
@@ -25,14 +37,14 @@ int mobshield_debug_timing_check(char* evidence, int evidence_len) {
     const uint64_t baseline_end = mach_absolute_time();
     const uint64_t baseline_delta = baseline_end - baseline_start;
 
-    volatile uint64_t accumulator = 0;
-    const uint64_t loop_start = mach_absolute_time();
-    for (int i = 0; i < 50000; ++i) {
-        accumulator += (uint64_t)(i * i);
+    /* The fastest of several runs, so one descheduled run does not count. */
+    uint64_t loop_delta = timed_loop_ticks();
+    for (int run = 1; run < 3; ++run) {
+        const uint64_t delta = timed_loop_ticks();
+        if (delta < loop_delta) {
+            loop_delta = delta;
+        }
     }
-    const uint64_t loop_end = mach_absolute_time();
-    const uint64_t loop_delta = loop_end - loop_start;
-    (void)accumulator;
 
     if (loop_delta > baseline_delta * 200 && loop_delta > 500000ULL) {
         if (evidence != NULL && evidence_len > 0) {

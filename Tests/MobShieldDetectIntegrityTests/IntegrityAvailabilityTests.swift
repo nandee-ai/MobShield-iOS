@@ -98,7 +98,7 @@ final class IntegrityAvailabilityTests: XCTestCase {
 
     func testRunner_fastWork_returnsItsResult() async {
         let hit = IntegrityScanHit(reason: "r")
-        let result = await IntegrityCheckRunner.run(timeoutNs: 1_000_000_000) { hit }
+        let result = await IntegrityCheckRunner.run(timeoutNs: UInt64(generousTimeoutMs) * 1_000_000) { hit }
         XCTAssertEqual(.finished(hit), result)
     }
 
@@ -131,6 +131,8 @@ final class IntegrityAvailabilityTests: XCTestCase {
         let bundle = MockIntegrityBundle(bundleIdentifier: "com.example.app", bundleURL: bundleURL)
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: bundle,
             secCode: LiveSecCodeProvider(bundle: bundle),
             appTransactions: MockAppTransactionProvider(result: .verified(bundleId: "com.example.app")),
@@ -148,6 +150,8 @@ final class IntegrityAvailabilityTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(),
             secCode: MockSecCodeProvider(
                 signingInfo: IntegritySigningInfo(certificateDigests: [], teamIdentifier: nil, bundleIdentifier: nil),

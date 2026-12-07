@@ -30,7 +30,11 @@ final class IntegritySimulatorIntegrationTests: XCTestCase {
             expectedPackageId: bundleId
         )
 
-        let module = IntegrityDetectionModule(config: config)
+        let module = IntegrityDetectionModule(
+            config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs
+        )
         let signals = await module.scan()
         let events = SignalAggregator(config: config).aggregate(signals: signals)
 

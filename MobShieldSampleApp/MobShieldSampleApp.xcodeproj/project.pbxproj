@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0E27221D2FCEEE3900F1DFD3 /* frida-gadget.config in Resources */ = {isa = PBXBuildFile; fileRef = 0E27221A2FCEEA6E00F1DFD3 /* frida-gadget.config */; };
 		A10000010000000000000001 /* MobShieldSampleAppApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000020000000000000001 /* MobShieldSampleAppApp.swift */; };
 		A10000010000000000000003 /* MobShieldCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000040000000000000001 /* MobShieldCore */; };
 		A10000010000000000000004 /* MobShieldDetectJailbreak in Frameworks */ = {isa = PBXBuildFile; productRef = A10000040000000000000002 /* MobShieldDetectJailbreak */; };
@@ -39,8 +38,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0E2722122FCEE7A600F1DFD3 /* FridaGadget.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = FridaGadget.dylib; sourceTree = "<group>"; };
-		0E27221A2FCEEA6E00F1DFD3 /* frida-gadget.config */ = {isa = PBXFileReference; lastKnownFileType = text; path = "frida-gadget.config"; sourceTree = "<group>"; };
 		A10000020000000000000001 /* MobShieldSampleAppApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobShieldSampleAppApp.swift; sourceTree = "<group>"; };
 		A10000020000000000000010 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A10000020000000000000011 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -81,10 +78,8 @@
 		A10000060000000000000002 /* MobShieldSampleApp */ = {
 			isa = PBXGroup;
 			children = (
-				0E27221A2FCEEA6E00F1DFD3 /* frida-gadget.config */,
 				A10000020000000000000001 /* MobShieldSampleAppApp.swift */,
 				A10000020000000000000010 /* MainTabView.swift */,
-				0E2722122FCEE7A600F1DFD3 /* FridaGadget.dylib */,
 				A10000020000000000000011 /* HomeView.swift */,
 				A10000020000000000000012 /* ConfigView.swift */,
 				A10000020000000000000013 /* DiagnosticsView.swift */,
@@ -171,7 +166,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0E27221D2FCEEE3900F1DFD3 /* frida-gadget.config in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

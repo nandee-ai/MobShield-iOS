@@ -47,6 +47,8 @@
 - `mobshield-verify.sh` compares the signing certificate digest when the binary is signed.
 - `build-xcframeworks.sh` fails when a framework is not produced, and the reproducibility check
   compares every file.
+- The sample app no longer includes a Frida gadget binary; the device runbook explains where to
+  get one.
 
 ### Fixed
 

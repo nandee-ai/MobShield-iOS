@@ -17,6 +17,9 @@
 import Foundation
 import MobShieldDetectIntegrity
 
+/// Timeout for tests that are not about timeouts, so a slow machine cannot turn a result into one.
+let generousTimeoutMs = 30_000
+
 struct MockIntegrityBundle: IntegrityBundleProviding {
     var bundleIdentifier: String?
     var bundleURL: URL?

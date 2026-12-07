@@ -332,6 +332,8 @@ final class IntegrityVerificationTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(bundleIdentifier: "com.example.app", bundleURL: bundleURL),
             executable: info(),
             appTransactions: MockAppTransactionProvider(result: .verified(bundleId: "com.example.app")),
@@ -350,6 +352,8 @@ final class IntegrityVerificationTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(
                 bundleIdentifier: "com.example.app",
                 bundleURL: bundleURL,

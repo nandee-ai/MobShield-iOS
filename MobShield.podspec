@@ -16,7 +16,7 @@
 
 Pod::Spec.new do |s|
   s.name             = 'MobShield'
-  s.version          = '1.1.2'
+  s.version          = '1.2.0'
   s.summary          = 'MobShield iOS RASP library suite'
   s.description      = 'Runtime self-protection for iOS. See mobshield-spec/MOBSHIELD_SPEC.md.'
   s.homepage         = 'https://github.com/nandee-ai/MobShield-iOS'

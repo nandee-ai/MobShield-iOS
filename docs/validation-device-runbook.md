@@ -21,9 +21,10 @@ attached. These steps require a real device you control.
 - One or more of the following, per the scenario you want to validate:
   - **Jailbreak:** palera1n (checkm8 / A9–A11), Dopamine (A12–A16, iOS 15–16.x), or unc0ver —
     whichever supports your device/iOS.
-  - **Frida:** `frida-server` running on a jailbroken device, **or** the `FridaGadget.dylib`
-    fixture bundled in `MobShieldSampleApp/` linked into a build (no jailbreak needed for the
-    gadget path).
+  - **Frida:** `frida-server` running on a jailbroken device, **or** `FridaGadget.dylib` from the
+    [Frida releases](https://github.com/frida/frida/releases) embedded and linked into your own
+    build of the sample app (no jailbreak needed for the gadget path). The repository does not
+    include the gadget.
   - **Debugger:** lldb / launching from Xcode.
 
 ## Running a validation pass

@@ -129,7 +129,7 @@ func generateHeader(config: Config, seed: Data) throws -> String {
     lines.append("#ifndef MOBSHIELD_BUILDINFO_H")
     lines.append("#define MOBSHIELD_BUILDINFO_H")
     lines.append("")
-    lines.append("#define MOBSHIELD_VERSION \"1.1.2\"")
+    lines.append("#define MOBSHIELD_VERSION \"1.2.0\"")
     lines.append("#define MOBSHIELD_BUILD_ID \"\(buildId)\"")
     lines.append("#define MOBSHIELD_SELF_CHECK_MAGIC 0x4D534844u")
     lines.append("#define MOBSHIELD_EXPECTED_SIGNER_SHA256 \"\(config.expectedSignerSha256)\"")

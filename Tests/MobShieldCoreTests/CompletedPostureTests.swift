@@ -33,7 +33,9 @@ final class CompletedPostureTests: XCTestCase {
         XCTAssertNil(engine.completedPosture())
 
         engine.start()
-        try? await Task.sleep(nanoseconds: 200_000_000)
+        for _ in 0..<100 where engine.completedPosture() == nil {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
         XCTAssertEqual(true, engine.completedPosture()?.state.running)
 
         engine.stop()

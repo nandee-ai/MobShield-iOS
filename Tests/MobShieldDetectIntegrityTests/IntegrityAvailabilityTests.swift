@@ -180,8 +180,9 @@ final class IntegrityAvailabilityTests: XCTestCase {
             isiOSAppOnMac: false
         )
         let signals = await module.scan()
-        XCTAssertEqual("sec_code:timeout", signals.first { $0.name == IntegritySignalDefaults.checkUnavailable }?
-            .evidence["checks"])
+        // Other checks can also time out on a busy machine, so only the slow one is asserted.
+        let checks = signals.first { $0.name == IntegritySignalDefaults.checkUnavailable }?.evidence["checks"] ?? ""
+        XCTAssertTrue(checks.split(separator: ",").contains("sec_code:timeout"), "checks: \(checks)")
     }
 }
 

@@ -21,7 +21,7 @@ Override weights via `MobShieldConfig.detectionTuning`.
 
 ### 1. dyld_image_scan.mm
 
-Iterates `_dyld_image_count` / `_dyld_get_image_name` for Substrate, Substitute, ElleKit, libhooker, Frida, `/var/jb/`, and related markers.
+Iterates `_dyld_image_count` / `_dyld_get_image_name` for Substrate, Substitute, ElleKit, libhooker, Frida, `/var/jb/`, and related markers. For an image inside the app bundle, only the path after `.app/` is matched, so the app's own name and install location cannot match.
 
 **Survives:** hidden package UI, renamed user apps.
 
@@ -69,7 +69,7 @@ Attempts `fopen` on `/private/jailbreak_test.txt`. Non-jailbroken iOS returns `N
 
 ### 8. dyld_get_image_header_inspect.mm
 
-Walks Mach-O headers for loaded `MH_DYLIB` images with suspicious install names.
+Walks Mach-O headers for loaded `MH_DYLIB` images with suspicious install names, with the same rule for images inside the app bundle.
 
 ## Swift configuration
 

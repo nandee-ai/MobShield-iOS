@@ -22,6 +22,9 @@ public final class MobShield: @unchecked Sendable {
 
     public static let signalSetVersion = "signals-2026.11.0"
 
+    /// How long ``currentAttestedReport(challenge:attester:)`` waits for the first scan to complete.
+    public static let firstScanWaitNanos: UInt64 = 10_000_000_000
+
     private let lock = NSLock()
     private var engine: MobShieldEngine?
 
@@ -80,6 +83,31 @@ public final class MobShield: @unchecked Sendable {
         let active = engine
         lock.unlock()
         return active?.getLastEvents() ?? []
+    }
+
+    /// The state and events of the latest completed scan wave. Nil when MobShield is not started or
+    /// the first wave is still running.
+    func completedPosture() -> (state: MobShieldState, events: [ThreatEvent])? {
+        lock.lock()
+        let active = engine
+        lock.unlock()
+        return active?.completedPosture()
+    }
+
+    /// Waits up to `timeoutNanos` for a completed scan wave.
+    func awaitCompletedPosture(
+        timeoutNanos: UInt64 = MobShield.firstScanWaitNanos
+    ) async -> (state: MobShieldState, events: [ThreatEvent])? {
+        let deadline = DispatchTime.now().uptimeNanoseconds &+ timeoutNanos
+        while true {
+            if let posture = completedPosture() {
+                return posture
+            }
+            if Task.isCancelled || DispatchTime.now().uptimeNanoseconds >= deadline {
+                return nil
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
     }
 
     /// Native and API version string.

@@ -56,7 +56,7 @@ int mobshield_hook_set_prologue_from_strings(
     const char* const* prologue_hex,
     int count);
 
-/** Configure swizzle baselines; imp_hex may be NULL to use superclass comparison. */
+/** Configure swizzle baselines; imp_hex may be NULL to check which image holds the implementation. */
 int mobshield_hook_set_swizzle_from_strings(
     const char* const* class_names,
     const char* const* selectors,
@@ -72,8 +72,9 @@ int mobshield_hook_frida_port_probe(char* evidence, int evidence_len);
 int mobshield_hook_dyld_environment_scan(char* evidence, int evidence_len);
 int mobshield_hook_method_swizzle_detect(char* evidence, int evidence_len);
 
-const mobshield_hook_prologue_baseline* mobshield_hook_get_prologue_baselines(int* count);
-const mobshield_hook_swizzle_baseline* mobshield_hook_get_swizzle_baselines(int* count);
+/** Copy the configured baselines into `out` (at most `capacity`); returns the number copied. */
+int mobshield_hook_copy_prologue_baselines(mobshield_hook_prologue_baseline* out, int capacity);
+int mobshield_hook_copy_swizzle_baselines(mobshield_hook_swizzle_baseline* out, int capacity);
 
 #ifdef __cplusplus
 }

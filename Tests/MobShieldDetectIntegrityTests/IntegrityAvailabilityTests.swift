@@ -98,32 +98,36 @@ final class IntegrityAvailabilityTests: XCTestCase {
 
     func testRunner_fastWork_returnsItsResult() async {
         let hit = IntegrityScanHit(reason: "r")
-        let result = await IntegrityCheckRunner.run(timeoutNs: 1_000_000_000) { hit }
+        let result = await IntegrityCheckRunner.run(timeoutNs: UInt64(generousTimeoutMs) * 1_000_000) { hit }
         XCTAssertEqual(.finished(hit), result)
     }
 
     func testRunner_slowWork_timesOutWithoutWaitingForIt() async {
-        let start = Date()
+        // The work stays blocked until the test ends, so a timeout result means the runner did not wait for it.
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
         let result = await IntegrityCheckRunner.run(timeoutNs: 50_000_000) {
-            Thread.sleep(forTimeInterval: 3)
+            _ = release.wait(timeout: .now() + .seconds(generousTimeoutMs / 1000))
             return nil
         }
         XCTAssertEqual(.timedOut, result)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
     }
 
     func testRunner_busyGlobalQueue_stillTimesOut() async {
+        // The queue stays busy until the test ends, so a timeout result means the timer did not queue behind it.
         let blockers = ProcessInfo.processInfo.activeProcessorCount * 4
+        let release = DispatchSemaphore(value: 0)
+        defer { (0...blockers).forEach { _ in release.signal() } }
         for _ in 0..<blockers {
-            DispatchQueue.global(qos: .utility).async { Thread.sleep(forTimeInterval: 1.5) }
+            DispatchQueue.global(qos: .utility).async {
+                _ = release.wait(timeout: .now() + .seconds(generousTimeoutMs / 1000))
+            }
         }
-        let start = Date()
         let result = await IntegrityCheckRunner.run(timeoutNs: 50_000_000) {
-            Thread.sleep(forTimeInterval: 2)
+            _ = release.wait(timeout: .now() + .seconds(generousTimeoutMs / 1000))
             return nil
         }
         XCTAssertEqual(.timedOut, result)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
     }
 
     func testModule_storeBuildWithoutProfile_emitsNothing() async throws {
@@ -131,6 +135,8 @@ final class IntegrityAvailabilityTests: XCTestCase {
         let bundle = MockIntegrityBundle(bundleIdentifier: "com.example.app", bundleURL: bundleURL)
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: bundle,
             secCode: LiveSecCodeProvider(bundle: bundle),
             appTransactions: MockAppTransactionProvider(result: .verified(bundleId: "com.example.app")),
@@ -148,6 +154,8 @@ final class IntegrityAvailabilityTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(),
             secCode: MockSecCodeProvider(
                 signingInfo: IntegritySigningInfo(certificateDigests: [], teamIdentifier: nil, bundleIdentifier: nil),
@@ -180,14 +188,15 @@ final class IntegrityAvailabilityTests: XCTestCase {
             isiOSAppOnMac: false
         )
         let signals = await module.scan()
-        XCTAssertEqual("sec_code:timeout", signals.first { $0.name == IntegritySignalDefaults.checkUnavailable }?
-            .evidence["checks"])
+        // Other checks can also time out on a busy machine, so only the slow one is asserted.
+        let checks = signals.first { $0.name == IntegritySignalDefaults.checkUnavailable }?.evidence["checks"] ?? ""
+        XCTAssertTrue(checks.split(separator: ",").contains("sec_code:timeout"), "checks: \(checks)")
     }
 }
 
 private struct SlowSecCodeProvider: IntegritySecCodeProviding {
     func copySigningInfo() throws -> IntegritySigningInfo {
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 10)
         throw IntegritySecCodeError.missingSigningInfo
     }
 }

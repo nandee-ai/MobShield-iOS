@@ -32,6 +32,8 @@ public enum MobShieldReportError: Error, Equatable {
     case keyNotAttested
     /// The Keychain refused to store the key identifier.
     case keychain(status: OSStatus)
+    /// No scan has completed: MobShield is not started, or the first scan is still running.
+    case noCompletedScan
 }
 
 /// The App Attest operations MobShield uses. ``DeviceCheckAppAttestService`` is the implementation

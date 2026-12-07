@@ -8,10 +8,10 @@ MobShield hook detection (`MobShieldDetectHooks`) implements six native checks a
 |--------|-----------|----------------|--------------------|
 | `ios.hook.mach_region` | `vm_region_recurse_64` RWX anonymous regions | 70 | 75 |
 | `common.hook.prologue` | First 16 bytes of native symbols | 80 | 90 |
-| `common.hook.frida_maps` | Dyld image names (`FridaGadget`, `gum-js-loop`, etc.) | 75 | 85 |
+| `common.hook.frida_maps` | Dyld image names (`FridaGadget`, `frida-agent`, etc.) | 75 | 85 |
 | `ios.hook.frida_port` | TCP connect to `127.0.0.1:27042` and `:27043` (100ms timeout) | 30 | 50 |
 | `ios.hook.dyld_insert` | `DYLD_INSERT_LIBRARIES`, `DYLD_FORCE_FLAT_NAMESPACE` | 65 | 70 |
-| `ios.hook.method_swizzle` | `class_getInstanceMethod` IMP comparison | 75 | 85 |
+| `ios.hook.method_swizzle` | Image that holds a method's implementation | 75 | 85 |
 
 ## Techniques
 
@@ -37,7 +37,11 @@ Reads `DYLD_INSERT_LIBRARIES` and `DYLD_FORCE_FLAT_NAMESPACE`. Unavailable on Si
 
 ### Method swizzle detect
 
-Compares IMP pointers for curated Foundation APIs. With baselines from `MobShieldConfig`, compares against the expected IMP hex. Without baselines, compares against the superclass IMP.
+Looks up the implementation of selected methods (by default `-[NSString isEqualToString:]`, `-[NSArray objectAtIndex:]`, `-[NSDictionary objectForKey:]` and `-[NSURL initWithString:]`) and reports one that is not in the image that defines its class or in a system image. An SDK in your app that replaces one of these methods is reported too; list your own methods in `hookSwizzleBaselines` to replace the defaults.
+
+A baseline with `expectedImplementationHex` is compared to that address instead. Addresses change on every launch, so capture the value in the running process (for example at startup) rather than storing it in source.
+
+The image rule is `UNAVAILABLE` on the Simulator.
 
 ## Baselines
 
@@ -49,11 +53,7 @@ let config = try MobShieldConfig.make(
         HookPrologueBaseline(symbolName: "objc_msgSend", expectedBytesHex: "ff0301d1...")
     ],
     hookSwizzleBaselines: [
-        HookSwizzleBaseline(
-            className: "NSString",
-            selector: "isEqualToString:",
-            expectedImplementationHex: "0000000100000000"
-        )
+        HookSwizzleBaseline(className: "NSURLSession", selector: "dataTaskWithRequest:completionHandler:")
     ]
 )
 ```
@@ -65,7 +65,7 @@ The personalize build phase does not fill these in; record them for your build a
 | Check | Common bypass |
 |-------|----------------|
 | `common.hook.prologue` | Frida Stalker and inline hooks that avoid rewriting the first 16 bytes |
-| `ios.hook.method_swizzle` | Hooks that preserve original IMP or only swizzle app classes |
+| `ios.hook.method_swizzle` | Hooks on methods that are not in the watched list; inline hooks that leave the method table alone |
 | `ios.hook.frida_port` | Custom port, host forwarding, or gadget mode without a listener |
 | `common.hook.frida_maps` | Renamed dylibs, in-memory modules without dyld registration |
 | `ios.hook.mach_region` | Hook frameworks that avoid RWX anonymous mappings |

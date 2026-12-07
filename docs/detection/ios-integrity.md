@@ -98,7 +98,11 @@ Reads the code signature of the main executable as loaded in memory (`LC_CODE_SI
 `__LINKEDIT`), and compares the CodeDirectory Team ID to `expectedTeamId`. App Store builds keep the
 developer's Team ID after Apple re-signs them. Reasons: `team_id_mismatch`, `team_id_missing`
 (ad hoc signature), `signature_missing`, and `app_id_mismatch` when the signed
-`application-identifier` does not end in `expectedPackageId`. Skipped on the Simulator.
+`application-identifier` is not `<prefix>.<expectedPackageId>`. The prefix is the first component,
+and a wildcard identifier ending in `*` is accepted when the bundle ID starts with it. When
+`expectedPackageId` is set and the signature carries no `application-identifier`, the check is
+reported as `team_id:app_id_unreadable` through `ios.integrity.check_unavailable`. Skipped on the
+Simulator.
 
 ### Distribution
 
@@ -106,7 +110,9 @@ Derives the channel: a build with an embedded profile is `enterprise` (`Provisio
 `development` (`get-task-allow`) or `adHoc`; a build without one is `testFlight` (sandbox receipt)
 or `appStore`. Reports `distribution_not_allowed` when the channel is not in
 `allowedDistributions`, and `get_task_allow` when the signed entitlements allow debugging but
-`.development` is not allowed. Skipped on the Simulator.
+`.development` is not allowed. When `.development` is not allowed and the signed entitlements
+cannot be read, the check is reported as `distribution:executable_unreadable` through
+`ios.integrity.check_unavailable`. Skipped on the Simulator.
 
 ### Binary encryption
 
@@ -120,7 +126,7 @@ Compares `Bundle.main.bundleIdentifier` to `expectedPackageId`.
 
 ### Embedded provisioning profile
 
-Reads `embedded.mobileprovision`, extracts the XML plist, and compares `application-identifier` to `TEAMID.expectedPackageId`. A missing profile emits no signal: App Store and TestFlight builds, and Simulator builds, do not have one. A profile that cannot be read or parsed is reported through `ios.integrity.check_unavailable`.
+Reads `embedded.mobileprovision`, extracts the XML plist, and compares `application-identifier` to `TEAMID.expectedPackageId` (the same rule as the Team ID check; the profile's display name is not used). A missing profile emits no signal: App Store and TestFlight builds, and Simulator builds, do not have one. A profile that cannot be read or parsed is reported through `ios.integrity.check_unavailable`.
 
 ### Resource integrity
 

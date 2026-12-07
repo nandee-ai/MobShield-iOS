@@ -28,6 +28,7 @@
 #include <mach/thread_info.h>
 #endif
 
+// Generic GLib names (gmain, gdbus, pool-spawner) are not matched: other libraries create them too.
 // Frida runs a GLib main loop and JS runtime on named worker threads. These names are a strong,
 // hard-to-hide artifact of an in-process Frida agent/gadget: renaming the injected dylib (which
 // defeats the image-name scan) does not rename these threads.
@@ -37,10 +38,7 @@ static int is_frida_thread(const char* name) {
     }
     static const char* k_markers[] = {
         "gum-js-loop",
-        "gmain",
-        "gdbus",
         "pool-frida",
-        "pool-spawner",
         "frida",
         NULL,
     };

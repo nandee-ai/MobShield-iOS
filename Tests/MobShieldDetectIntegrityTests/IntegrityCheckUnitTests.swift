@@ -95,6 +95,8 @@ final class IntegrityCheckUnitTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(bundleIdentifier: "com.example.app"),
             secCode: MockSecCodeProvider(
                 signingInfo: IntegritySigningInfo(

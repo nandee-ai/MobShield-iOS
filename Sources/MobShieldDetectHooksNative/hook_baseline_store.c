@@ -16,7 +16,10 @@
 
 #include "mobshield_hook_checks.h"
 
+#include <os/lock.h>
 #include <string.h>
+
+static os_unfair_lock g_lock = OS_UNFAIR_LOCK_INIT;
 
 static mobshield_hook_prologue_baseline g_prologue[MOBSHIELD_HOOK_MAX_SYMBOLS];
 static int g_prologue_count = 0;
@@ -25,8 +28,10 @@ static mobshield_hook_swizzle_baseline g_swizzle[MOBSHIELD_HOOK_MAX_SWIZZLE];
 static int g_swizzle_count = 0;
 
 int mobshield_hook_set_prologue_baselines(const mobshield_hook_prologue_baseline* baselines, int count) {
+    os_unfair_lock_lock(&g_lock);
     g_prologue_count = 0;
     if (baselines == NULL || count <= 0) {
+        os_unfair_lock_unlock(&g_lock);
         return MOBSHIELD_HOOK_OK;
     }
     const int limit = count > MOBSHIELD_HOOK_MAX_SYMBOLS ? MOBSHIELD_HOOK_MAX_SYMBOLS : count;
@@ -40,12 +45,15 @@ int mobshield_hook_set_prologue_baselines(const mobshield_hook_prologue_baseline
         }
         g_prologue_count++;
     }
+    os_unfair_lock_unlock(&g_lock);
     return MOBSHIELD_HOOK_OK;
 }
 
 int mobshield_hook_set_swizzle_baselines(const mobshield_hook_swizzle_baseline* baselines, int count) {
+    os_unfair_lock_lock(&g_lock);
     g_swizzle_count = 0;
     if (baselines == NULL || count <= 0) {
+        os_unfair_lock_unlock(&g_lock);
         return MOBSHIELD_HOOK_OK;
     }
     const int limit = count > MOBSHIELD_HOOK_MAX_SWIZZLE ? MOBSHIELD_HOOK_MAX_SWIZZLE : count;
@@ -55,21 +63,30 @@ int mobshield_hook_set_swizzle_baselines(const mobshield_hook_swizzle_baseline* 
         g_swizzle[g_swizzle_count].selector[MOBSHIELD_HOOK_MAX_SELECTOR_LEN - 1] = '\0';
         g_swizzle_count++;
     }
+    os_unfair_lock_unlock(&g_lock);
     return MOBSHIELD_HOOK_OK;
 }
 
-const mobshield_hook_prologue_baseline* mobshield_hook_get_prologue_baselines(int* count) {
-    if (count != NULL) {
-        *count = g_prologue_count;
+int mobshield_hook_copy_prologue_baselines(mobshield_hook_prologue_baseline* out, int capacity) {
+    if (out == NULL || capacity <= 0) {
+        return 0;
     }
-    return g_prologue;
+    os_unfair_lock_lock(&g_lock);
+    const int count = g_prologue_count < capacity ? g_prologue_count : capacity;
+    memcpy(out, g_prologue, sizeof(g_prologue[0]) * (size_t)count);
+    os_unfair_lock_unlock(&g_lock);
+    return count;
 }
 
-const mobshield_hook_swizzle_baseline* mobshield_hook_get_swizzle_baselines(int* count) {
-    if (count != NULL) {
-        *count = g_swizzle_count;
+int mobshield_hook_copy_swizzle_baselines(mobshield_hook_swizzle_baseline* out, int capacity) {
+    if (out == NULL || capacity <= 0) {
+        return 0;
     }
-    return g_swizzle;
+    os_unfair_lock_lock(&g_lock);
+    const int count = g_swizzle_count < capacity ? g_swizzle_count : capacity;
+    memcpy(out, g_swizzle, sizeof(g_swizzle[0]) * (size_t)count);
+    os_unfair_lock_unlock(&g_lock);
+    return count;
 }
 
 static int hex_nibble(char ch) {
@@ -125,8 +142,10 @@ int mobshield_hook_set_prologue_from_strings(
     const char* const* symbols,
     const char* const* prologue_hex,
     int count) {
+    os_unfair_lock_lock(&g_lock);
     g_prologue_count = 0;
     if (symbols == NULL || count <= 0) {
+        os_unfair_lock_unlock(&g_lock);
         return MOBSHIELD_HOOK_OK;
     }
     const int limit = count > MOBSHIELD_HOOK_MAX_SYMBOLS ? MOBSHIELD_HOOK_MAX_SYMBOLS : count;
@@ -141,6 +160,7 @@ int mobshield_hook_set_prologue_from_strings(
         entry->byte_count = decode_hex_bytes(hex, entry->bytes, MOBSHIELD_HOOK_MAX_PROLOGUE_BYTES);
         g_prologue_count++;
     }
+    os_unfair_lock_unlock(&g_lock);
     return MOBSHIELD_HOOK_OK;
 }
 
@@ -149,8 +169,10 @@ int mobshield_hook_set_swizzle_from_strings(
     const char* const* selectors,
     const char* const* imp_hex,
     int count) {
+    os_unfair_lock_lock(&g_lock);
     g_swizzle_count = 0;
     if (class_names == NULL || selectors == NULL || count <= 0) {
+        os_unfair_lock_unlock(&g_lock);
         return MOBSHIELD_HOOK_OK;
     }
     const int limit = count > MOBSHIELD_HOOK_MAX_SWIZZLE ? MOBSHIELD_HOOK_MAX_SWIZZLE : count;
@@ -173,5 +195,6 @@ int mobshield_hook_set_swizzle_from_strings(
         }
         g_swizzle_count++;
     }
+    os_unfair_lock_unlock(&g_lock);
     return MOBSHIELD_HOOK_OK;
 }

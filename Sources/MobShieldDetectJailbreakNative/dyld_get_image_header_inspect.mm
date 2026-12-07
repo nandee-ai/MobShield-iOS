@@ -43,18 +43,12 @@ bool name_is_suspicious(const char* name) {
         "/var/jb/",
         nullptr,
     };
-    char lower[256];
-    size_t len = std::strlen(name);
-    if (len >= sizeof(lower)) {
-        len = sizeof(lower) - 1;
-    }
-    for (size_t i = 0; i < len; ++i) {
-        const char ch = name[i];
-        lower[i] = (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
-    }
-    lower[len] = '\0';
+    // For an image inside an app bundle, match the part after the bundle directory, so the app's own
+    // name is not compared against the markers.
+    const char* bundle_end = std::strstr(name, ".app/");
+    const char* subject = bundle_end != nullptr ? bundle_end + 5 : name;
     for (int i = 0; k_markers[i] != nullptr; ++i) {
-        if (std::strstr(lower, k_markers[i]) != nullptr) {
+        if (strcasestr(subject, k_markers[i]) != nullptr) {
             return true;
         }
     }

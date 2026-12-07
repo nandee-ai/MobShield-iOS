@@ -38,46 +38,75 @@ enum MachOImageReader {
     /// Walks the load commands of a 64-bit image mapped at `header`.
     static func read(_ header: UnsafeRawPointer, slide: Int) -> MachOImage? {
         let mach = header.loadUnaligned(as: mach_header_64.self)
-        guard mach.magic == MH_MAGIC_64 else {
+        guard mach.magic == MH_MAGIC_64, let commands = loadCommands(header, mach) else {
             return nil
         }
-        var offset = MemoryLayout<mach_header_64>.size
+        var signature: Data?
+        if let signatureCommand = commands.signature, let linkedit = commands.linkedit,
+           let range = signatureRange(signatureCommand, in: linkedit) {
+            let address = UInt(bitPattern: slide) &+ UInt(linkedit.vmaddr) &+ UInt(range.offset)
+            if let pointer = UnsafeRawPointer(bitPattern: address) {
+                signature = Data(bytes: pointer, count: range.count)
+            }
+        }
+        return MachOImage(codeSignature: signature, isEncrypted: commands.isEncrypted)
+    }
+
+    private struct LoadCommands {
         var linkedit: segment_command_64?
-        var signatureCommand: linkedit_data_command?
+        var signature: linkedit_data_command?
         var isEncrypted: Bool?
+    }
+
+    /// Reads the commands this module uses; nil when a command does not fit in the command area.
+    private static func loadCommands(_ header: UnsafeRawPointer, _ mach: mach_header_64) -> LoadCommands? {
+        var result = LoadCommands()
+        var offset = MemoryLayout<mach_header_64>.size
+        let commandsEnd = offset + Int(mach.sizeofcmds)
         for _ in 0..<mach.ncmds {
+            guard offset + MemoryLayout<load_command>.size <= commandsEnd else {
+                return nil
+            }
             let command = header.loadUnaligned(fromByteOffset: offset, as: load_command.self)
-            guard command.cmdsize >= UInt32(MemoryLayout<load_command>.size),
-                  offset + Int(command.cmdsize) <= MemoryLayout<mach_header_64>.size + Int(mach.sizeofcmds) else {
+            let size = Int(command.cmdsize)
+            guard size >= MemoryLayout<load_command>.size, offset + size <= commandsEnd else {
                 return nil
             }
             switch command.cmd {
-            case UInt32(LC_SEGMENT_64):
+            case UInt32(LC_SEGMENT_64) where size >= MemoryLayout<segment_command_64>.size:
                 let segment = header.loadUnaligned(fromByteOffset: offset, as: segment_command_64.self)
                 if segmentName(segment) == "__LINKEDIT" {
-                    linkedit = segment
+                    result.linkedit = segment
                 }
-            case UInt32(LC_CODE_SIGNATURE):
-                signatureCommand = header.loadUnaligned(fromByteOffset: offset, as: linkedit_data_command.self)
-            case UInt32(LC_ENCRYPTION_INFO_64):
+            case UInt32(LC_CODE_SIGNATURE) where size >= MemoryLayout<linkedit_data_command>.size:
+                result.signature = header.loadUnaligned(fromByteOffset: offset, as: linkedit_data_command.self)
+            case UInt32(LC_ENCRYPTION_INFO_64) where size >= MemoryLayout<encryption_info_command_64>.size:
                 let info = header.loadUnaligned(fromByteOffset: offset, as: encryption_info_command_64.self)
-                isEncrypted = info.cryptid != 0
+                result.isEncrypted = info.cryptid != 0
             default:
                 break
             }
-            offset += Int(command.cmdsize)
+            offset += size
         }
+        return result
+    }
 
-        var signature: Data?
-        if let signatureCommand, let linkedit,
-           signatureCommand.dataoff >= linkedit.fileoff,
-           UInt64(signatureCommand.dataoff) + UInt64(signatureCommand.datasize) <= linkedit.fileoff + linkedit.filesize {
-            let address = UInt(bitPattern: slide) &+ UInt(linkedit.vmaddr) &+ UInt(UInt64(signatureCommand.dataoff) - linkedit.fileoff)
-            if let pointer = UnsafeRawPointer(bitPattern: address) {
-                signature = Data(bytes: pointer, count: Int(signatureCommand.datasize))
-            }
+    /// Offset and length of the signature inside `__LINKEDIT`, or nil when it does not fit in the segment.
+    static func signatureRange(
+        _ command: linkedit_data_command,
+        in linkedit: segment_command_64
+    ) -> (offset: UInt64, count: Int)? {
+        let dataOffset = UInt64(command.dataoff)
+        let dataSize = UInt64(command.datasize)
+        guard dataOffset >= linkedit.fileoff else {
+            return nil
         }
-        return MachOImage(codeSignature: signature, isEncrypted: isEncrypted)
+        let offset = dataOffset - linkedit.fileoff
+        let available = min(linkedit.filesize, linkedit.vmsize)
+        guard offset <= available, dataSize <= available - offset else {
+            return nil
+        }
+        return (offset, Int(dataSize))
     }
 
     private static func segmentName(_ segment: segment_command_64) -> String {

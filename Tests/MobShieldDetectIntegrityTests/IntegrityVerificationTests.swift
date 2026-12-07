@@ -168,6 +168,26 @@ final class IntegrityVerificationTests: XCTestCase {
         XCTAssertEqual("app_id_mismatch", teamCheck(info(appId: "\(team).com.other.app")).scan()?.reason)
     }
 
+    func testTeamId_appIdWithExtraLeadingComponents_isMismatch() {
+        XCTAssertEqual("app_id_mismatch", teamCheck(info(appId: "\(team).evil.com.example.app")).scan()?.reason)
+    }
+
+    func testTeamId_missingAppId_isUnavailable() {
+        let hit = teamCheck(info(appId: nil)).scan()
+        XCTAssertEqual("app_id_unreadable", hit?.reason)
+        XCTAssertEqual(true, hit?.isUnavailable)
+    }
+
+    func testApplicationIdentifierMatching() {
+        let matches = ProvisioningProfileParser.applicationIdentifier(_:matches:)
+        XCTAssertTrue(matches("ABCDE12345.com.example.app", "com.example.app"))
+        XCTAssertTrue(matches("ABCDE12345.*", "com.example.app"))
+        XCTAssertTrue(matches("ABCDE12345.com.example.*", "com.example.app"))
+        XCTAssertFalse(matches("ABCDE12345.com.other.*", "com.example.app"))
+        XCTAssertFalse(matches("ABCDE12345.evil.com.example.app", "com.example.app"))
+        XCTAssertFalse(matches("Example App", "com.example.app"))
+    }
+
     func testTeamId_unreadableExecutable_isUnavailable() {
         XCTAssertEqual(true, teamCheck(MockExecutableProvider(info: nil)).scan()?.isUnavailable)
     }
@@ -298,7 +318,7 @@ final class IntegrityVerificationTests: XCTestCase {
 
     func testRunAsync_timesOut() async {
         let result = await IntegrityCheckRunner.runAsync(timeoutNs: 50_000_000) {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(generousTimeoutMs) * 1_000_000)
             return nil
         }
         XCTAssertEqual(.timedOut, result)
@@ -312,6 +332,8 @@ final class IntegrityVerificationTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(bundleIdentifier: "com.example.app", bundleURL: bundleURL),
             executable: info(),
             appTransactions: MockAppTransactionProvider(result: .verified(bundleId: "com.example.app")),
@@ -330,6 +352,8 @@ final class IntegrityVerificationTests: XCTestCase {
         )
         let module = IntegrityDetectionModule(
             config: config,
+            scanTimeoutMs: generousTimeoutMs,
+            digestTimeoutMs: generousTimeoutMs,
             bundle: MockIntegrityBundle(
                 bundleIdentifier: "com.example.app",
                 bundleURL: bundleURL,

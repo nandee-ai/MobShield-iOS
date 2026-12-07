@@ -32,7 +32,9 @@ public struct HookPrologueBaseline: Equatable, Sendable {
 public struct HookSwizzleBaseline: Equatable, Sendable {
     public let className: String
     public let selector: String
-    /// Optional IMP pointer as hex (16 characters on 64-bit). Empty uses superclass comparison.
+    /// Optional IMP pointer as hex (16 characters on 64-bit), captured in this process: addresses
+    /// change on every launch. Empty checks that the implementation is in the image that defines
+    /// the class or in a system image.
     public let expectedImplementationHex: String
 
     public init(className: String, selector: String, expectedImplementationHex: String = "") {

@@ -56,8 +56,16 @@ fi
 
 EXPECTED_SIGNER="$(echo "${MOBSHIELD_EXPECTED_SIGNER_SHA256:-}" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
 if [[ -n "${EXPECTED_SIGNER}" && "${EXPECTED_SIGNER}" != *"0000000000000000"* && -f "${VERIFY_BINARY}" ]]; then
-  ACTUAL_SIGNER="$(codesign -d --extract-certificates "${VERIFY_BINARY}" 2>/dev/null | openssl x509 -inform DER -outform PEM 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null | sed 's/sha256 //I' | tr -d ':' | tr '[:upper:]' '[:lower:]' || true)"
-  if [[ -n "${ACTUAL_SIGNER}" && "${ACTUAL_SIGNER}" != "${EXPECTED_SIGNER}" ]]; then
+  CERT_DIR="$(mktemp -d)"
+  trap 'rm -rf "${CERT_DIR}"' EXIT
+  ACTUAL_SIGNER=""
+  # codesign writes the chain as <prefix>0 (leaf), <prefix>1, ... in DER form.
+  if codesign -d --extract-certificates="${CERT_DIR}/cert" "${VERIFY_BINARY}" >/dev/null 2>&1 && [[ -f "${CERT_DIR}/cert0" ]]; then
+    ACTUAL_SIGNER="$(openssl x509 -inform DER -in "${CERT_DIR}/cert0" -noout -fingerprint -sha256 2>/dev/null | sed -E 's/^.*=//' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+  fi
+  if [[ -z "${ACTUAL_SIGNER}" ]]; then
+    echo "warning: MobShield verify: no signing certificate found on the binary (not signed yet, or ad hoc), so the signer was not checked." >&2
+  elif [[ "${ACTUAL_SIGNER}" != "${EXPECTED_SIGNER}" ]]; then
     echo "error: MobShield verify failed: signing cert SHA-256 mismatch" >&2
     echo "  Expected: ${EXPECTED_SIGNER}" >&2
     echo "  Actual:   ${ACTUAL_SIGNER}" >&2

@@ -45,6 +45,12 @@ let report = try await MobShield.shared.currentAttestedReport(challenge: challen
 try await api.sendReport(report.json, report.keyId, report.assertion)
 ```
 
+A report with a challenge always describes a completed scan. `currentAttestedReport` waits up to
+`MobShield.firstScanWaitNanos` (10 seconds) for the first scan after `start()`, and then throws
+`MobShieldReportError.noCompletedScan`. `currentReport(challenge:)` does not wait and throws the
+same error. Call them after `start()`, and treat the error on your server as "no report", not as a
+clean one.
+
 `MobShieldAppAttest` keeps the key identifier in the Keychain (this device only). If App Attest
 returns `DCError.invalidKey`, or your server no longer recognises the key, call `resetKey()` and
 register again. App Attest is not available in the Simulator or in some app extensions; there
@@ -109,3 +115,5 @@ prevent that. Therefore:
 - Reports gain an optional `challenge` field; the schema version is now `report-2`. Reports built
   without a challenge are unchanged apart from the version.
 - `currentSignedReport(key:)`, `MobShieldReporter.sign(_:key:)` and HMAC signing are deprecated.
+- `currentReport(challenge:)` and `currentAttestedReport(challenge:attester:)` throw
+  `MobShieldReportError.noCompletedScan` when MobShield is not running or no scan has completed.

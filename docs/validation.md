@@ -55,10 +55,10 @@ when…" describes the runtime condition that produces the signal.
 | Signal | weight | conf | Signal fires when… |
 |---|---|---|---|
 | `common.hook.prologue` | 80 | 90 | a monitored function prologue is patched / trampolined |
-| `ios.hook.frida_thread` | 80 | 90 | a running thread is named like a Frida worker (`gum-js-loop`, `gmain`, `gdbus`, `pool-frida`) |
+| `ios.hook.frida_thread` | 80 | 90 | a running thread is named like a Frida worker (`gum-js-loop`, `pool-frida`) |
 | `ios.hook.frida_symbols` | 80 | 90 | an exported Gum/Frida symbol resolves (`gum_init_embedded`, `frida_agent_main`, …) |
 | `common.hook.frida_maps` | 75 | 85 | a loaded image matches a Frida artifact (`FridaGadget`, `frida-agent`, …) |
-| `ios.hook.method_swizzle` | 75 | 85 | an Objective-C method IMP differs from its baseline/superclass |
+| `ios.hook.method_swizzle` | 75 | 85 | a watched Objective-C method is implemented outside its class's image and the system images, or differs from its baseline |
 | `ios.hook.mach_region` | 70 | 75 | an anonymous private RWX memory region is present |
 | `ios.hook.dyld_insert` | 65 | 70 | `DYLD_INSERT_LIBRARIES` / `DYLD_FORCE_FLAT_NAMESPACE` is set |
 | `ios.hook.frida_port` | 30 | 50 | a Frida server port (27042/27043) accepts a connection |

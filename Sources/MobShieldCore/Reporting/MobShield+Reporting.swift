@@ -28,10 +28,17 @@ public extension MobShield {
     }
 
     /// The current report, answering the server-issued `challenge`.
+    ///
+    /// A challenge-bound report describes a completed scan: this throws
+    /// ``MobShieldReportError/noCompletedScan`` when MobShield is not started or the first scan is
+    /// still running.
     func currentReport(challenge: Data) throws -> ThreatReport {
-        try MobShieldReporter.makeReport(
-            state: getState(),
-            events: getLastEvents(),
+        guard let posture = completedPosture() else {
+            throw MobShieldReportError.noCompletedScan
+        }
+        return try MobShieldReporter.makeReport(
+            state: posture.state,
+            events: posture.events,
             buildId: MobShield.getBuildId(),
             challenge: challenge
         )
@@ -40,8 +47,20 @@ public extension MobShield {
     /// The current report, answering the server-issued `challenge`, with an App Attest assertion
     /// from `attester`'s key. Attest the key once with ``MobShieldAppAttest/attestKey(challenge:)``
     /// first. Verify the result on your backend as described in `docs/report-attestation.md`.
+    ///
+    /// If the first scan is still running, this waits for it (up to ``MobShield/firstScanWaitNanos``)
+    /// and throws ``MobShieldReportError/noCompletedScan`` if none completes.
     func currentAttestedReport(challenge: Data, attester: MobShieldAppAttest) async throws -> AttestedThreatReport {
-        try await attester.attest(currentReport(challenge: challenge))
+        guard let posture = await awaitCompletedPosture() else {
+            throw MobShieldReportError.noCompletedScan
+        }
+        let report = try MobShieldReporter.makeReport(
+            state: posture.state,
+            events: posture.events,
+            buildId: MobShield.getBuildId(),
+            challenge: challenge
+        )
+        return try await attester.attest(report)
     }
 
     /// The current report as canonical JSON plus an HMAC-SHA256 signature under `key`.

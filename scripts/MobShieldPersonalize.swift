@@ -61,16 +61,29 @@ func parseConfig() throws -> Config {
     let resourceList = env["MOBSHIELD_INTEGRITY_RESOURCE_PATHS"] ?? "Info.plist"
     let search = env["MOBSHIELD_FRAMEWORK_SEARCH_PATHS"] ?? env["FRAMEWORK_SEARCH_PATHS"] ?? ""
     let searchPaths = search.split(separator: " ").map { URL(fileURLWithPath: String($0), isDirectory: true) }
+    let signer = normalizeHex(env["MOBSHIELD_EXPECTED_SIGNER_SHA256"] ?? "")
+    let bundleId = env["MOBSHIELD_EXPECTED_BUNDLE_ID"] ?? env["PRODUCT_BUNDLE_IDENTIFIER"] ?? ""
+    let teamId = env["MOBSHIELD_EXPECTED_TEAM_ID"] ?? env["DEVELOPMENT_TEAM"] ?? ""
+    try requireMatch(signer, "^([0-9a-f]{64})?\\z", "MOBSHIELD_EXPECTED_SIGNER_SHA256 must be 64 hex characters")
+    try requireMatch(bundleId, "^[A-Za-z0-9.\\-_]*\\z", "the bundle identifier may only contain letters, digits, '.', '-' and '_'")
+    try requireMatch(teamId, "^[A-Za-z0-9]*\\z", "the team identifier may only contain letters and digits")
     return Config(
         outputHeader: derivedURL.appendingPathComponent("mobshield_buildinfo.h"),
         fingerprintFile: derivedURL.appendingPathComponent("mobshield_inputs.fingerprint"),
-        expectedSignerSha256: normalizeHex(env["MOBSHIELD_EXPECTED_SIGNER_SHA256"] ?? ""),
-        expectedBundleId: env["MOBSHIELD_EXPECTED_BUNDLE_ID"] ?? env["PRODUCT_BUNDLE_IDENTIFIER"] ?? "",
-        expectedTeamId: env["MOBSHIELD_EXPECTED_TEAM_ID"] ?? env["DEVELOPMENT_TEAM"] ?? "",
+        expectedSignerSha256: signer,
+        expectedBundleId: bundleId,
+        expectedTeamId: teamId,
         aggressiveAntiDebug: (env["MOBSHIELD_AGGRESSIVE_ANTI_DEBUG"] ?? "NO").uppercased() == "YES",
         resourcePaths: resourceList.split(separator: " ").map(String.init).filter { !$0.isEmpty },
         searchPaths: searchPaths
     )
+}
+
+/// Values are written into a C header as string literals, so they are limited to plain identifiers.
+func requireMatch(_ value: String, _ pattern: String, _ message: String) throws {
+    guard value.range(of: pattern, options: .regularExpression) != nil else {
+        throw NSError(domain: "MobShield", code: 4, userInfo: [NSLocalizedDescriptionKey: message])
+    }
 }
 
 func buildFingerprint(config: Config) throws -> String {

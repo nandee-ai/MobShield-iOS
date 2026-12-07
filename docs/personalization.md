@@ -17,8 +17,11 @@ The script does not fill in the runtime integrity checks. Set those in `MobShiel
 [detection/ios-integrity.md](detection/ios-integrity.md#getting-the-values) for where to get each
 value.
 
-`mobshield-verify.sh` runs after linking. It checks the signing certificate against
-`MOBSHIELD_EXPECTED_SIGNER_SHA256`, and looks for `MOBSHIELD_BUILD_ID=<this build's ID>` in the app
+`mobshield-verify.sh` runs after linking. It compares the SHA-256 of the binary's signing
+certificate to `MOBSHIELD_EXPECTED_SIGNER_SHA256` and fails the build when they differ. Xcode signs
+the app after its Run Script phases, so in a clean build the binary is not signed yet and the
+script prints a warning instead; run it against the signed `.app` (for example from an archive
+post-action or in CI) to enforce the signer. It also looks for `MOBSHIELD_BUILD_ID=<this build's ID>` in the app
 bundle, which is only there if MobShield's native code was compiled with this build's header.
 
 ## It usually has no effect on the binary

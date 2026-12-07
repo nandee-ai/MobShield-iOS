@@ -67,7 +67,7 @@ IOSSecuritySuite also offers proxy/VPN and Lockdown Mode detection plus active "
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/nandee-ai/MobShield-iOS", from: "1.1.0"),
+    .package(url: "https://github.com/nandee-ai/MobShield-iOS", from: "1.2.0"),
 ]
 ```
 
@@ -86,8 +86,10 @@ dependencies: [
 ### CocoaPods
 
 ```ruby
-pod 'MobShield/All', '1.1.2'
+pod 'MobShield/All', :git => 'https://github.com/nandee-ai/MobShield-iOS.git', :tag => '1.2.0'
 ```
+
+The pod is installed from the git tag; it is not on the CocoaPods trunk yet.
 
 The pod runs `scripts/mobshield-personalize.sh` as a build phase. It sets a public build ID and does not usually change the binary; see [docs/personalization.md](docs/personalization.md).
 
@@ -183,7 +185,7 @@ swift test
 
 ## Release
 
-Tag `*.*.*` (e.g. `1.1.2`) on this repo for SwiftPM; optionally build XCFramework zips for GitHub Releases and run `pod trunk push` for CocoaPods.
+Tag `*.*.*` (e.g. `1.2.0`) on this repo for SwiftPM; optionally build XCFramework zips for GitHub Releases and run `pod trunk push` for CocoaPods.
 
 ```bash
 ./scripts/build-xcframeworks.sh

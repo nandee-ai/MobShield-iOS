@@ -318,7 +318,7 @@ final class IntegrityVerificationTests: XCTestCase {
 
     func testRunAsync_timesOut() async {
         let result = await IntegrityCheckRunner.runAsync(timeoutNs: 50_000_000) {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(generousTimeoutMs) * 1_000_000)
             return nil
         }
         XCTAssertEqual(.timedOut, result)

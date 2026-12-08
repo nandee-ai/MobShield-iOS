@@ -18,8 +18,9 @@ import Foundation
 
 /// Stateless pure aggregator: maps weighted ``Signal`` values to ``ThreatEvent`` list.
 ///
-/// Score formula per threat type T:
-/// `score(T) = min(100, sum(weight * confidence / 100))` for signals mapped to T.
+/// Each signal contributes `weight * confidence / 100` points to its threat type. Signals in the same
+/// correlation group are combined, the rest are added, and the total is capped at 100. See
+/// ``scoreOf(signals:groups:)`` and `docs/scoring.md`.
 public struct SignalAggregator: Sendable {
     private let config: MobShieldConfig
 

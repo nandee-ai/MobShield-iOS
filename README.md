@@ -73,13 +73,13 @@ dependencies: [
 
 ```swift
 .target(name: "YourApp", dependencies: [
-    .product(name: "MobShieldCore", package: "MobShield"),
+    .product(name: "MobShieldCore", package: "MobShield-iOS"),
     // add the detectors you want:
-    .product(name: "MobShieldDetectJailbreak", package: "MobShield"),
-    .product(name: "MobShieldDetectHooks", package: "MobShield"),
-    .product(name: "MobShieldDetectDebugger", package: "MobShield"),
-    .product(name: "MobShieldDetectEnvironment", package: "MobShield"),
-    .product(name: "MobShieldDetectIntegrity", package: "MobShield"),
+    .product(name: "MobShieldDetectJailbreak", package: "MobShield-iOS"),
+    .product(name: "MobShieldDetectHooks", package: "MobShield-iOS"),
+    .product(name: "MobShieldDetectDebugger", package: "MobShield-iOS"),
+    .product(name: "MobShieldDetectEnvironment", package: "MobShield-iOS"),
+    .product(name: "MobShieldDetectIntegrity", package: "MobShield-iOS"),
 ])
 ```
 

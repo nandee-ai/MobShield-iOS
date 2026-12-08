@@ -178,11 +178,14 @@ final class IntegrityAvailabilityTests: XCTestCase {
 
     func testModule_slowCheck_reportedAsTimeout() async throws {
         let config = try MobShieldConfig.make(expectedSigners: [digest])
+        // The check stays blocked until the test ends, so it cannot finish ahead of its timeout.
+        let slow = BlockedSecCodeProvider()
+        defer { slow.unblock() }
         let module = IntegrityDetectionModule(
             config: config,
             scanTimeoutMs: 500,
             bundle: MockIntegrityBundle(bundleURL: bundleURL),
-            secCode: SlowSecCodeProvider(),
+            secCode: slow,
             appTransactions: MockAppTransactionProvider(result: .unsupported),
             isSimulator: false,
             isiOSAppOnMac: false
@@ -194,9 +197,16 @@ final class IntegrityAvailabilityTests: XCTestCase {
     }
 }
 
-private struct SlowSecCodeProvider: IntegritySecCodeProviding {
+private final class BlockedSecCodeProvider: IntegritySecCodeProviding, @unchecked Sendable {
+    private let gate = DispatchSemaphore(value: 0)
+
     func copySigningInfo() throws -> IntegritySigningInfo {
-        Thread.sleep(forTimeInterval: 10)
+        _ = gate.wait(timeout: .now() + .seconds(generousTimeoutMs / 1000))
+        gate.signal()
         throw IntegritySecCodeError.missingSigningInfo
+    }
+
+    func unblock() {
+        gate.signal()
     }
 }
